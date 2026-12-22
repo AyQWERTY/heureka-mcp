@@ -8,6 +8,7 @@ This MCP server connects your MCP client to [Heureka](https://www.heureka.cz).
 
 - `search_products`: search Czech (CZK) or Slovak (EUR) shops, and sort by relevance, price or number of reviews. The results mark paid ads.
 - `get_product_details`: read the specifications, the description, Heureka's summary of customer reviews, links to manuals, and the other variants of a product with their prices.
+- `get_product_reviews`: read what customers wrote, with their ratings, pros and cons.
 - `get_shop_offers`: compare the offers for one product by price, delivery cost, availability and shop rating. Each offer has the shop's own name for the item, so you can spot a different pack size or variant. The results mark the offers that Heureka lists as pay-per-click.
 
 ## Install
@@ -33,6 +34,7 @@ To update, restart the server in your client.
 
 - The server sends its requests the way Chrome does, because Heureka often refuses other clients. Heureka can still refuse. If it refuses a product page, you get the link, so you can open the page in a browser.
 - The list of offers is partial. A product page holds only some of the offers, so a cheaper one can be missing.
+- The list of reviews is partial too. A product page holds only the latest reviews and a selection of others.
 - Some search results are offers of a single shop without a page on Heureka. They have a price and a shop name, but no link.
 - The server depends on how the Heureka website works, so a change there can break it.
 

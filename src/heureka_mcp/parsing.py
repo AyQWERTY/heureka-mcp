@@ -17,6 +17,8 @@ from .models import (
     PriceDrop,
     ProductDetails,
     ProductOffers,
+    ProductReviews,
+    Review,
     SearchResult,
     SearchResults,
     Specification,
@@ -31,6 +33,10 @@ KINDS: dict[str, Kind] = {
     "productLine": "product_line",
     "offer": "shop_offer",
 }
+# A foreign review comes from the Heureka site of another country.
+REVIEW_TYPES = ("REGULAR", "FOREIGN")
+# Any other code, such as UNKNOWN, means that it is not known.
+RECOMMENDS = {"RECOMMENDS": True, "NOT_RECOMMENDS": False}
 # The HTML elements that start a new line of text.
 BLOCK_TAGS = (
     "address, article, aside, blockquote, br, caption, dd, div, dl, dt, figcaption, "
@@ -314,6 +320,63 @@ def parse_details(html: str, url: str, country: Country) -> ProductDetails:
             description=_html_lines(product["description"] or "")
             or _text_lines(short_description.splitlines()),
         )
+
+
+def parse_reviews(html: str, url: str) -> ProductReviews:
+    with _product_detail(html, url) as detail:
+        block = detail["reviews"]
+        # The latest reviews and Heureka's selection can hold the same review.
+        listed = {
+            review["id"]: review for review in [*block["regular"], *block["mixed"]]
+        }
+        reviews = [
+            _review(review)
+            for review in listed.values()
+            if review["type"] in REVIEW_TYPES
+        ]
+        if listed and not reviews:
+            types = ", ".join(sorted({review["type"] for review in listed.values()}))
+            raise ToolError(
+                "This page has only reviews of types that this server does not know: "
+                f"{types}. Heureka may have changed the page. Do not retry. The user "
+                f"can open the URL in a browser: {url}"
+            )
+        stats = block["stats"]
+        if listed and not stats:
+            raise ValueError("reviews are listed without statistics")
+        return ProductReviews(
+            name=detail["product"]["name"],
+            url=url,
+            review_rating_percent=stats["rating"] if stats else None,
+            review_count=stats["reviewCount"] if stats else 0,
+            rating_count=stats["ratingCount"] if stats else None,
+            reviews=sorted(reviews, key=lambda r: r.written_at, reverse=True),
+        )
+
+
+def _review(review: dict) -> Review:
+    # The two types name the date differently and rate on different scales.
+    if review["type"] == "FOREIGN":
+        written_at = review["createdAt"]
+        rating_percent = review["rating"]
+        recommends = None
+        origin_language = review["originLanguage"].lower()
+    else:
+        written_at = review["filledAt"]
+        rating_percent = review["rating"] * 10
+        recommends = RECOMMENDS.get(review["recommendsType"])
+        origin_language = None
+    return Review(
+        written_at=written_at,
+        rating_percent=rating_percent,
+        recommends=recommends,
+        is_verified=review["verified"],
+        variant=review["product"]["name"],
+        origin_language=origin_language,
+        pros=review["pros"],
+        cons=review["cons"],
+        text=review["summary"] or None,
+    )
 
 
 def _specifications(attributes: dict) -> list[Specification]:

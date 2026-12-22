@@ -1,12 +1,18 @@
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 from fastmcp.exceptions import ToolError
 from selectolax.lexbor import LexborHTMLParser
 
-from heureka_mcp.parsing import parse_details, parse_offers, parse_search
+from heureka_mcp.parsing import (
+    parse_details,
+    parse_offers,
+    parse_reviews,
+    parse_search,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SEARCH = (FIXTURES / "search.json").read_bytes()
@@ -511,3 +517,126 @@ def test_changed_page_has_no_details(html, detail):
 
     with pytest.raises(ToolError, match=f"^{re.escape(message)}$"):
         parse_details(html, PRODUCT_URL, "cz")
+
+
+def reviews_of(**blocks):
+    """Parse the product page with the given keys of its reviews replaced."""
+    page = changed_page(lambda detail: detail["reviews"].update(blocks))
+    return parse_reviews(page, PRODUCT_URL)
+
+
+def test_reviews_are_listed_once_and_newest_first():
+    product = parse_reviews(PRODUCT_PAGE, PRODUCT_URL)
+
+    assert (product.name, product.url) == ("Example Kettle 1.7 l", PRODUCT_URL)
+    assert product.review_rating_percent == 83
+    assert (product.review_count, product.rating_count) == (4, 12)
+    assert [review.written_at for review in product.reviews] == [
+        datetime(2026, 6, 15, 8, 8, 29),
+        datetime(2026, 5, 2, 19, 40),
+        datetime(2025, 11, 20, 12, 0),
+        datetime(2024, 2, 14, 8, 54, 11),
+    ]
+
+
+def test_review_ratings_of_both_types_are_percent():
+    reviews = parse_reviews(PRODUCT_PAGE, PRODUCT_URL).reviews
+
+    assert [(r.origin_language, r.rating_percent) for r in reviews] == [
+        (None, 90),
+        (None, 40),
+        (None, 70),
+        ("slovak", 80),
+    ]
+
+
+def test_review_details():
+    reviews = parse_reviews(PRODUCT_PAGE, PRODUCT_URL).reviews
+
+    assert [r.recommends for r in reviews] == [True, False, None, None]
+    assert [r.is_verified for r in reviews] == [True, False, True, True]
+    assert [r.text for r in reviews] == [
+        "Works well.\nWould buy it again.",
+        None,
+        None,
+        "A made-up foreign review.",
+    ]
+    assert reviews[1].variant == "Example Kettle 1.7 l black"
+    assert (reviews[0].pros, reviews[0].cons) == (["Boils fast", "Light lid"], [])
+
+
+def test_product_without_review_texts():
+    product = reviews_of(stats=None, regular=[], mixed=[])
+
+    assert product.reviews == []
+    assert product.review_count == 0
+    assert (product.review_rating_percent, product.rating_count) == (None, None)
+
+
+@pytest.mark.parametrize("emptied", ["regular", "mixed"])
+def test_listed_reviews_without_stats_are_a_changed_page(emptied):
+    message = (
+        r"Heureka changed the page\..*"
+        r"\(ValueError: reviews are listed without statistics\)$"
+    )
+
+    with pytest.raises(ToolError, match=message):
+        reviews_of(stats=None, **{emptied: []})
+
+
+def test_review_of_an_unknown_type_is_skipped():
+    product = reviews_of(regular=[{"id": 201, "type": "VIDEO"}])
+
+    assert [r.written_at.year for r in product.reviews] == [2026, 2025, 2024]
+
+
+def test_only_reviews_of_unknown_types_are_an_error():
+    listed = [
+        {"id": number, "type": review_type}
+        for number, review_type in enumerate(("VIDEO", "EXPERT", "VIDEO"))
+    ]
+    message = (
+        "This page has only reviews of types that this server does not know: "
+        "EXPERT, VIDEO. Heureka may have changed the page. Do not retry. The user can "
+        f"open the URL in a browser: {PRODUCT_URL}"
+    )
+
+    with pytest.raises(ToolError, match=f"^{re.escape(message)}$"):
+        reviews_of(regular=listed, mixed=[])
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "reviews",
+        "stats",
+        "regular",
+        "mixed",
+        "id",
+        "type",
+        "filledAt",
+        "createdAt",
+        "rating",
+        "recommendsType",
+        "originLanguage",
+        "verified",
+        "product",
+        "pros",
+        "cons",
+        "summary",
+        "reviewCount",
+        "ratingCount",
+    ],
+)
+def test_changed_page_has_no_reviews(key):
+    page = PRODUCT_PAGE.replace(f'"{key}"', '"renamed"')
+
+    with pytest.raises(ToolError, match=re.escape(f"(KeyError: '{key}')")):
+        parse_reviews(page, PRODUCT_URL)
+
+
+def test_null_reviews_are_a_changed_page():
+    page = changed_page(lambda detail: detail.update(reviews=None))
+
+    with pytest.raises(ToolError, match=r"Heureka changed the page\..*TypeError"):
+        parse_reviews(page, PRODUCT_URL)

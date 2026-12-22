@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -119,3 +120,25 @@ class ProductDetails(BaseModel):
     variants: list[LineVariant]
     documents: list[Document]
     description: list[str]
+
+
+class Review(BaseModel):
+    written_at: datetime
+    rating_percent: float
+    # None means unknown, which is different from not recommended (False).
+    recommends: bool | None
+    is_verified: bool
+    variant: str
+    origin_language: str | None
+    pros: list[str]
+    cons: list[str]
+    text: str | None
+
+
+class ProductReviews(BaseModel):
+    name: str
+    url: str
+    review_rating_percent: float | None
+    review_count: int
+    rating_count: int | None
+    reviews: list[Review]

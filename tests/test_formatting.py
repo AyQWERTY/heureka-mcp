@@ -1,7 +1,17 @@
 from pathlib import Path
 
-from heureka_mcp.formatting import format_details, format_offers, format_search
-from heureka_mcp.parsing import parse_details, parse_offers, parse_search
+from heureka_mcp.formatting import (
+    format_details,
+    format_offers,
+    format_reviews,
+    format_search,
+)
+from heureka_mcp.parsing import (
+    parse_details,
+    parse_offers,
+    parse_reviews,
+    parse_search,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SEARCH = parse_search((FIXTURES / "search.json").read_bytes(), "cz", 1)
@@ -9,6 +19,7 @@ PRODUCT_PAGE = (FIXTURES / "product.html").read_text(encoding="utf-8")
 PRODUCT_URL = "https://kettles.heureka.cz/example-kettle-1_7-l/"
 PRODUCT = parse_offers(PRODUCT_PAGE, PRODUCT_URL, "cz")
 DETAILS = parse_details(PRODUCT_PAGE, PRODUCT_URL, "cz")
+REVIEWS = parse_reviews(PRODUCT_PAGE, PRODUCT_URL)
 
 
 def rows(text, title):
@@ -205,3 +216,52 @@ def test_details_without_tables():
     assert {"brand:", "energy_class:", "review_pros:"} <= set(lines)
     assert {"has_offers: no", "min_price:", "max_price:"} <= set(lines)
     assert lines[-1] == "review_recommendation: Good for a small household."
+
+
+def test_reviews_facts_and_table():
+    assert format_reviews(REVIEWS).split("\n") == [
+        "4 reviews shown, 4 reported by Heureka",
+        "name: Example Kettle 1.7 l",
+        f"url: {PRODUCT_URL}",
+        "review_rating_percent: 83",
+        "rating_count: 12",
+        "",
+        "Reviews",
+        (
+            "date\trating_percent\trecommends\tis_verified\tvariant\torigin_language\t"
+            "pros\tcons\ttext"
+        ),
+        (
+            "2026-06-15\t90\tyes\tyes\tExample Kettle 1.7 l\t\tBoils fast; Light lid\t\t"
+            "Works well. Would buy it again."
+        ),
+        ("2026-05-02\t40\tno\tno\tExample Kettle 1.7 l black\t\t\tLoud; Short cord\t"),
+        (
+            "2025-11-20\t70\t\tyes\tExample Kettle 1.7 l\t\tEasy to fill\t"
+            "Scale builds up\t"
+        ),
+        (
+            "2024-02-14\t80\t\tyes\tExample Kettle 1 l\tslovak\tLooks good\tGets hot\t"
+            "A made-up foreign review."
+        ),
+    ]
+
+
+def test_no_reviews():
+    empty = REVIEWS.model_copy(
+        update={
+            "reviews": [],
+            "review_count": 0,
+            "review_rating_percent": None,
+            "rating_count": None,
+        }
+    )
+
+    assert format_reviews(empty).split("\n") == [
+        "0 reviews shown, 0 reported by Heureka",
+        "name: Example Kettle 1.7 l",
+        f"url: {PRODUCT_URL}",
+        "review_rating_percent:",
+        "rating_count:",
+        "No review texts on this page.",
+    ]

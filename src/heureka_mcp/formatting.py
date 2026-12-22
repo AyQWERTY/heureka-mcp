@@ -1,6 +1,14 @@
 """Tool results as tab-separated text, which costs far fewer tokens than JSON."""
 
-from .models import Offer, ProductDetails, ProductOffers, SearchResult, SearchResults
+from .models import (
+    Offer,
+    ProductDetails,
+    ProductOffers,
+    ProductReviews,
+    Review,
+    SearchResult,
+    SearchResults,
+)
 from .text import Cell, fields, table
 
 
@@ -82,6 +90,21 @@ def format_details(product: ProductDetails) -> str:
     return "\n".join(lines)
 
 
+def format_reviews(product: ProductReviews) -> str:
+    # The two numbers are not "N of M", because it is not confirmed that review_count
+    # counts every review that the page can list.
+    summary = (
+        f"{len(product.reviews)} reviews shown, "
+        f"{product.review_count} reported by Heureka"
+    )
+    lines = [summary]
+    lines += fields(product.model_dump(exclude={"review_count", "reviews"}))
+    if not product.reviews:
+        lines.append("No review texts on this page.")
+    lines += table("Reviews", [_review_row(review) for review in product.reviews])
+    return "\n".join(lines)
+
+
 def _product_row(product: SearchResult) -> dict[str, Cell]:
     drop = product.price_drop
     return {
@@ -103,6 +126,20 @@ def _product_row(product: SearchResult) -> dict[str, Cell]:
             name if value == name else f"{name}: {value}"
             for name, value in product.parameters.items()
         ),
+    }
+
+
+def _review_row(review: Review) -> dict[str, Cell]:
+    return {
+        "date": review.written_at.date().isoformat(),
+        "rating_percent": review.rating_percent,
+        "recommends": review.recommends,
+        "is_verified": review.is_verified,
+        "variant": review.variant,
+        "origin_language": review.origin_language,
+        "pros": "; ".join(review.pros),
+        "cons": "; ".join(review.cons),
+        "text": review.text,
     }
 
 
