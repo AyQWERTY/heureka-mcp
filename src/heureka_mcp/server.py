@@ -74,7 +74,7 @@ async def get_shop_offers(product_url: ProductUrl) -> str:
 
     Returns a summary line with the number of offers shown and the currency, then
     product facts and a tab-separated table of offers by total_price, with unknown
-    delivery last. An empty value means unknown.
+    delivery last. An empty value means none or unknown.
 
     - The offer list is partial. A cheaper offer can be missing, and min_price can
       come from an offer that is not listed.

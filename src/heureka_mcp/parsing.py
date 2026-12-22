@@ -190,7 +190,10 @@ def _review_stats(detail: dict) -> dict:
 
 
 def _listed_offers(lists: dict) -> list[dict]:
-    """Return the offers of all places of the page. One offer can be in more of them."""
+    """Return the offers from every list on the page.
+
+    The same offer can appear more than once.
+    """
     listed = [
         lists.get("topOffer"),
         *(lists.get("highlighted") or []),
@@ -198,6 +201,14 @@ def _listed_offers(lists: dict) -> list[dict]:
         *(lists.get("bidding") or []),
     ]
     return [offer for offer in listed if offer]
+
+
+def _prices(product: dict, has_offers: bool) -> tuple[float | None, float | None]:
+    """Return min_price and max_price, both None for a product without offers."""
+    # Without offers, the page still gives prices, such as 0 or an old price. The
+    # keys are read in all cases, so that a renamed key is always an error.
+    prices = product["minPrice"], product["maxPrice"]
+    return prices if has_offers else (None, None)
 
 
 def parse_offers(html: str, url: str, country: Country) -> ProductOffers:
@@ -211,12 +222,13 @@ def parse_offers(html: str, url: str, country: Country) -> ProductOffers:
             key=_cheapest_first,
         )
         stats = _review_stats(detail)
+        min_price, max_price = _prices(product, bool(unique))
         return ProductOffers(
             name=product["name"],
             url=url,
             currency=CURRENCY[country],
-            min_price=product["minPrice"],
-            max_price=product["maxPrice"],
+            min_price=min_price,
+            max_price=max_price,
             review_rating_percent=stats.get("rating"),
             review_count=stats.get("reviewCount"),
             rating_count=stats.get("ratingCount"),
@@ -267,10 +279,8 @@ def parse_details(html: str, url: str, country: Country) -> ProductDetails:
         stats = _review_stats(detail)
         summary = stats.get("summary") or {}
         producers = product["producers"] or []
-        # Without offers, the page still gives prices, such as 0 or an old price. The
-        # keys are read in all cases, so that a renamed key is always an error.
         has_offers = bool(_listed_offers(detail["offers"]))
-        min_price, max_price = product["minPrice"], product["maxPrice"]
+        min_price, max_price = _prices(product, has_offers)
         short_description = product["shortDescription"] or ""
         return ProductDetails(
             name=product["name"],
@@ -281,8 +291,8 @@ def parse_details(html: str, url: str, country: Country) -> ProductDetails:
                 crumb["name"] for crumb in detail["category"]["breadcrumbs"] or []
             ],
             has_offers=has_offers,
-            min_price=min_price if has_offers else None,
-            max_price=max_price if has_offers else None,
+            min_price=min_price,
+            max_price=max_price,
             energy_classes=[
                 energy["value"] for energy in product["energyClasses"] or []
             ],

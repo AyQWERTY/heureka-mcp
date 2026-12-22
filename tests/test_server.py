@@ -85,6 +85,7 @@ def test_descriptions_state_the_key_rules():
     ]:
         assert rule in search
     for rule in [
+        "An empty value means none or unknown",
         "list is partial",
         "min_price can come from an offer that is not listed",
         "can be lower than the number of offers shown",

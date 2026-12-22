@@ -408,23 +408,30 @@ def test_product_without_offers_has_no_prices(price):
         }
         detail["product"].update(minPrice=price, maxPrice=price)
 
-    product = parse_details(changed_page(change), PRODUCT_URL, "cz")
+    page = changed_page(change)
+    details = parse_details(page, PRODUCT_URL, "cz")
+    offers = parse_offers(page, PRODUCT_URL, "cz")
 
-    assert not product.has_offers
-    assert (product.min_price, product.max_price) == (None, None)
+    assert not details.has_offers
+    assert offers.offers == []
+    assert (details.min_price, details.max_price) == (None, None)
+    assert (offers.min_price, offers.max_price) == (None, None)
 
 
 @pytest.mark.parametrize("place", ["topOffer", "highlighted", "regular", "bidding"])
 def test_one_listed_offer_keeps_the_prices(place):
     def change(detail):
         offer = detail["offers"]["topOffer"]
-        detail["offers"] = {"topOffer": None, "regular": []}
+        detail["offers"] = {"regularCount": 0, "topOffer": None, "regular": []}
         detail["offers"][place] = offer if place == "topOffer" else [offer]
 
-    product = parse_details(changed_page(change), PRODUCT_URL, "cz")
+    page = changed_page(change)
+    details = parse_details(page, PRODUCT_URL, "cz")
+    offers = parse_offers(page, PRODUCT_URL, "cz")
 
-    assert product.has_offers
-    assert (product.min_price, product.max_price) == (449, 649)
+    assert details.has_offers
+    assert (details.min_price, details.max_price) == (449, 649)
+    assert (offers.min_price, offers.max_price) == (449, 649)
 
 
 @pytest.mark.parametrize("missing", [False, True], ids=["null", "missing"])
