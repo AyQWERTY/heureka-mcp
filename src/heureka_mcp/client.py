@@ -93,7 +93,7 @@ async def fetch_product_page(url: str) -> tuple[str, str, Country]:
     if response.status_code == 403:
         raise ToolError(
             "Heureka refused the automated request for this product page (HTTP 403, "
-            "browser security check), so the offers are not available. Do not retry. "
+            "browser security check), so it cannot be read. Do not retry. "
             f"The user can open the page in a browser: {target}"
         )
     if response.status_code in (404, 410):

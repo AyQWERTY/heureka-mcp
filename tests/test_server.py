@@ -54,17 +54,21 @@ def list_tools():
     return asyncio.run(run())
 
 
-def test_lists_two_read_only_tools():
+def test_lists_three_read_only_tools():
     tools = list_tools()
 
-    assert [tool.name for tool in tools] == ["search_products", "get_shop_offers"]
+    assert [tool.name for tool in tools] == [
+        "search_products",
+        "get_shop_offers",
+        "get_product_details",
+    ]
     assert all(tool.annotations and tool.annotations.read_only_hint for tool in tools)
     assert all(tool.annotations and tool.annotations.open_world_hint for tool in tools)
     assert not any(tool.output_schema for tool in tools)
 
 
 def test_descriptions_state_the_key_rules():
-    search, offers = (
+    search, offers, details = (
         " ".join((tool.description or "").split()) for tool in list_tools()
     )
 
@@ -77,6 +81,7 @@ def test_descriptions_state_the_key_rules():
         "links of concrete variants",
         "no Heureka page and no link",
         "searching Heureka or the shop",
+        "get_product_details for specifications, description and review summary",
     ]:
         assert rule in search
     for rule in [
@@ -89,6 +94,19 @@ def test_descriptions_state_the_key_rules():
         '"no" does not mean unpaid',
     ]:
         assert rule in offers
+    for rule in [
+        "Shop offers are in get_shop_offers",
+        "A table without rows is left out",
+        "An empty value means none or unknown",
+        "has_offers is no when the page lists no shop offers",
+        "min_price and max_price are then empty",
+        "in Czech or Slovak",
+        "review_pros, review_cons and review_recommendation are Heureka's summary",
+        "ACTIVE or NOT_FOR_SALE",
+        "min_price is empty when it is not ACTIVE",
+        "give the user the link from the error message",
+    ]:
+        assert rule in details
 
 
 def test_session_does_not_retry_or_use_a_proxy(network):
@@ -140,6 +158,17 @@ def test_offers(network):
     text = output_text("get_shop_offers", {"product_url": PRODUCT_URL})
 
     assert text.startswith("3 offers, prices in CZK\n")
+    assert network.requests == [("GET", PRODUCT_URL, {"allow_redirects": False})]
+
+
+def test_product_details(network):
+    html = (FIXTURES / "product.html").read_bytes()
+    network.handler = lambda request: network.response(html)
+
+    text = output_text("get_product_details", {"product_url": PRODUCT_URL})
+
+    assert text.startswith("Product details, prices in CZK\n")
+    assert "\nSpecifications\n" in text
     assert network.requests == [("GET", PRODUCT_URL, {"allow_redirects": False})]
 
 

@@ -6,12 +6,28 @@ import pytest
 from fastmcp.exceptions import ToolError
 from selectolax.lexbor import LexborHTMLParser
 
-from heureka_mcp.parsing import parse_offers, parse_search
+from heureka_mcp.parsing import parse_details, parse_offers, parse_search
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SEARCH = (FIXTURES / "search.json").read_bytes()
 PRODUCT_PAGE = (FIXTURES / "product.html").read_text(encoding="utf-8")
 PRODUCT_URL = "https://kettles.heureka.cz/example-kettle-1_7-l/"
+
+
+def changed_page(change):
+    """Return the product page after `change` has edited its productDetail."""
+    script = LexborHTMLParser(PRODUCT_PAGE).css_first("script#__NEXT_DATA__")
+    assert script is not None
+    data = json.loads(script.text())
+    change(data["props"]["pageProps"]["initialData"]["productDetail"])
+    # "</script>" in a value would end the script element that holds the data.
+    return PRODUCT_PAGE.replace(script.text(), json.dumps(data).replace("</", "<\\/"))
+
+
+def details_of(**product):
+    """Parse the product page with the given keys of its product replaced."""
+    page = changed_page(lambda detail: detail["product"].update(product))
+    return parse_details(page, PRODUCT_URL, "cz")
 
 
 def test_organic_result_replaces_its_ad_in_the_organic_position():
@@ -233,13 +249,12 @@ def test_only_offers_in_the_bidding_list_are_promoted():
     ids=["topOffer", "regular"],
 )
 def test_offer_listed_elsewhere_and_in_bidding_is_promoted(offer_id, promoted):
-    script = LexborHTMLParser(PRODUCT_PAGE).css_first("script#__NEXT_DATA__")
-    assert script is not None
-    data = json.loads(script.text())
-    lists = data["props"]["pageProps"]["initialData"]["productDetail"]["offers"]
-    listed = [lists["topOffer"], *lists["regular"]]
-    lists["bidding"].append(next(o for o in listed if o["id"] == offer_id))
-    page = PRODUCT_PAGE.replace(script.text(), json.dumps(data))
+    def add_to_bidding(detail):
+        lists = detail["offers"]
+        listed = [lists["topOffer"], *lists["regular"]]
+        lists["bidding"].append(next(o for o in listed if o["id"] == offer_id))
+
+    page = changed_page(add_to_bidding)
 
     offers = parse_offers(page, PRODUCT_URL, "cz").offers
 
@@ -262,10 +277,230 @@ def test_offer_listed_elsewhere_and_in_bidding_is_promoted(offer_id, promoted):
 )
 def test_changed_product_page(html, detail):
     message = (
-        f"Cannot read offers from {PRODUCT_URL}. It is not a product page, or Heureka "
-        "changed the page. Do not retry. The user can open the URL in a browser."
-        f"{detail}"
+        f"Cannot read {PRODUCT_URL}. It is not a product page, or Heureka changed the "
+        f"page. Do not retry. The user can open the URL in a browser.{detail}"
     )
 
     with pytest.raises(ToolError, match=f"^{re.escape(message)}$"):
         parse_offers(html, PRODUCT_URL, "cz")
+
+
+def test_product_facts():
+    product = parse_details(PRODUCT_PAGE, PRODUCT_URL, "sk")
+
+    assert (product.name, product.url) == ("Example Kettle 1.7 l", PRODUCT_URL)
+    assert product.currency == "EUR"
+    assert product.brands == ["Example Appliances", "Example Home"]
+    assert product.categories == ["Home appliances", "Kettles"]
+    assert product.has_offers
+    assert (product.min_price, product.max_price) == (449, 649)
+    assert product.energy_classes == ["A"]
+    assert product.review_rating_percent == 83
+    assert (product.review_count, product.rating_count) == (4, 12)
+    assert product.review_pros == "Boils fast."
+    assert product.review_cons == "Loud."
+    assert product.review_recommendation == "Good for a small household."
+    assert [(d.name, d.url) for d in product.documents] == [
+        ("Manual.pdf", "https://example.com/manual.pdf")
+    ]
+
+
+def test_specifications_have_the_name_of_their_section():
+    product = parse_details(PRODUCT_PAGE, PRODUCT_URL, "cz")
+
+    assert [(s.section, s.name, s.value, s.unit) for s in product.specifications] == [
+        ("Basic parameters", "Volume", "1.7", "l"),
+        ("Basic parameters", "Material", "steel", None),
+        ("Functions", "Auto shut-off", "Ano", None),
+    ]
+
+
+def test_variant_is_listed_once_with_all_its_options():
+    variants = parse_details(PRODUCT_PAGE, PRODUCT_URL, "cz").variants
+
+    assert [(v.name, v.options, v.status, v.min_price) for v in variants] == [
+        ("Example Kettle 1.7 l", ["Colour: steel", "Volume: 1.7 l"], "ACTIVE", 449),
+        ("Example Kettle 1 l", ["Colour: steel", "Volume: 1 l"], "NOT_FOR_SALE", None),
+        (
+            "Example Kettle 1.7 l black",
+            ["Colour: black", "Volume: 1.7 l"],
+            "ACTIVE",
+            479.5,
+        ),
+    ]
+    assert variants[0].url == PRODUCT_URL
+
+
+def test_description_is_one_line_for_each_line_of_the_page():
+    assert parse_details(PRODUCT_PAGE, PRODUCT_URL, "cz").description == [
+        "About the kettle",
+        "Boils water fast & quietly.",
+        "Made of steel.",
+        "Auto shut-off",
+        "Removable filter",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("html", "lines"),
+    [
+        ("No <strong>tags</strong> around", ["No tags around"]),
+        ("Before<p>inside</p>after", ["Before", "inside", "after"]),
+        ("<ul><li>One<ul><li>Two</li></ul></li></ul>", ["One", "Two"]),
+        ("<h4>Title</h4>Text<br/>more", ["Title", "Text", "more"]),
+        ("W<b>or</b>d", ["Word"]),
+        (
+            "<style>p {color: red}</style><p>One</p><script>track()</script>Two",
+            ["One", "Two"],
+        ),
+    ],
+)
+def test_description_lines(html, lines):
+    assert details_of(description=html).description == lines
+
+
+@pytest.mark.parametrize("description", ["", None, "<p>&nbsp;</p>"])
+def test_empty_description_is_replaced_by_the_short_one(description):
+    product = details_of(
+        description=description, shortDescription="Holds <2 l.\n\nMade  up."
+    )
+
+    assert product.description == ["Holds <2 l.", "Made up."]
+
+
+@pytest.mark.parametrize("empty", [None, []], ids=["null", "empty"])
+def test_empty_blocks(empty):
+    product = details_of(
+        producers=empty, energyClasses=empty, documents=empty, productLine=None
+    )
+
+    assert (product.brands, product.energy_classes) == ([], [])
+    assert (product.documents, product.variants) == ([], [])
+
+
+def test_null_breadcrumbs_are_an_empty_category():
+    page = changed_page(lambda detail: detail["category"].update(breadcrumbs=None))
+
+    assert parse_details(page, PRODUCT_URL, "cz").categories == []
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{}, {"extra": None}, {"extra": {}}, {"extra": {"label": None}}],
+)
+def test_document_without_label_keeps_its_link(extra):
+    url = "https://example.com/manual.pdf"
+
+    documents = details_of(documents=[{"url": url, **extra}]).documents
+
+    assert [(d.name, d.url) for d in documents] == [("", url)]
+
+
+@pytest.mark.parametrize("price", [0, 799])
+def test_product_without_offers_has_no_prices(price):
+    def change(detail):
+        detail["offers"] = {
+            "regularCount": 0,
+            "topOffer": None,
+            "highlighted": [],
+            "regular": [],
+            "bidding": [],
+        }
+        detail["product"].update(minPrice=price, maxPrice=price)
+
+    product = parse_details(changed_page(change), PRODUCT_URL, "cz")
+
+    assert not product.has_offers
+    assert (product.min_price, product.max_price) == (None, None)
+
+
+@pytest.mark.parametrize("place", ["topOffer", "highlighted", "regular", "bidding"])
+def test_one_listed_offer_keeps_the_prices(place):
+    def change(detail):
+        offer = detail["offers"]["topOffer"]
+        detail["offers"] = {"topOffer": None, "regular": []}
+        detail["offers"][place] = offer if place == "topOffer" else [offer]
+
+    product = parse_details(changed_page(change), PRODUCT_URL, "cz")
+
+    assert product.has_offers
+    assert (product.min_price, product.max_price) == (449, 649)
+
+
+@pytest.mark.parametrize("missing", [False, True], ids=["null", "missing"])
+def test_review_summary_can_be_absent(missing):
+    def change(detail):
+        if missing:
+            del detail["reviews"]["stats"]["summary"]
+        else:
+            detail["reviews"]["stats"]["summary"] = None
+
+    product = parse_details(changed_page(change), PRODUCT_URL, "cz")
+
+    assert product.review_rating_percent == 83
+    assert (
+        product.review_pros,
+        product.review_cons,
+        product.review_recommendation,
+    ) == (None, None, None)
+
+
+@pytest.mark.parametrize(
+    "reviews", [{}, {"reviews": None}, {"reviews": {"stats": None}}]
+)
+def test_product_without_reviews(reviews):
+    def change(detail):
+        del detail["reviews"]
+        detail.update(reviews)
+
+    product = parse_details(changed_page(change), PRODUCT_URL, "cz")
+
+    assert (
+        product.review_rating_percent,
+        product.review_count,
+        product.rating_count,
+        product.review_pros,
+    ) == (None, None, None, None)
+
+
+@pytest.mark.parametrize(
+    ("html", "detail"),
+    [
+        ("<html><body>A category page</body></html>", ""),
+        *(
+            (PRODUCT_PAGE.replace(f'"{key}"', '"renamed"'), f" (KeyError: '{key}')")
+            for key in (
+                "minPrice",
+                "maxPrice",
+                "offers",
+                "regular",
+                "attributes",
+                "sections",
+                "category",
+                "breadcrumbs",
+                "description",
+                "shortDescription",
+                "producers",
+                "energyClasses",
+                "documents",
+                "productLine",
+            )
+        ),
+        (
+            changed_page(lambda detail: detail["product"].pop("name")),
+            " (KeyError: 'name')",
+        ),
+        (
+            changed_page(lambda detail: detail["product"].update(attributes=[])),
+            " (TypeError: list indices must be integers or slices, not str)",
+        ),
+    ],
+)
+def test_changed_page_has_no_details(html, detail):
+    message = (
+        f"Cannot read {PRODUCT_URL}. It is not a product page, or Heureka changed the "
+        f"page. Do not retry. The user can open the URL in a browser.{detail}"
+    )
+
+    with pytest.raises(ToolError, match=f"^{re.escape(message)}$"):
+        parse_details(html, PRODUCT_URL, "cz")

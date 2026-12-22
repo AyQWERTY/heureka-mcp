@@ -1,6 +1,6 @@
 """Tool results as tab-separated text, which costs far fewer tokens than JSON."""
 
-from .models import Offer, ProductOffers, SearchResult, SearchResults
+from .models import Offer, ProductDetails, ProductOffers, SearchResult, SearchResults
 from .text import Cell, fields, table
 
 
@@ -44,6 +44,41 @@ def format_offers(product: ProductOffers) -> str:
     if not product.offers:
         lines.append("No offers listed.")
     lines += table("Offers", [_offer_row(offer) for offer in product.offers])
+    return "\n".join(lines)
+
+
+def format_details(product: ProductDetails) -> str:
+    lines = [f"Product details, prices in {product.currency}"]
+    lines += fields(
+        {
+            "name": product.name,
+            "url": product.url,
+            "brand": "; ".join(product.brands),
+            "category": " > ".join(product.categories),
+            "has_offers": product.has_offers,
+            "min_price": product.min_price,
+            "max_price": product.max_price,
+            "energy_class": "; ".join(product.energy_classes),
+            "review_rating_percent": product.review_rating_percent,
+            "review_count": product.review_count,
+            "rating_count": product.rating_count,
+            "review_pros": product.review_pros,
+            "review_cons": product.review_cons,
+            "review_recommendation": product.review_recommendation,
+        }
+    )
+    lines += table(
+        "Specifications", [spec.model_dump() for spec in product.specifications]
+    )
+    lines += table(
+        "Variants",
+        [
+            variant.model_dump() | {"options": "; ".join(variant.options)}
+            for variant in product.variants
+        ],
+    )
+    lines += table("Documents", [doc.model_dump() for doc in product.documents])
+    lines += table("Description", [{"text": line} for line in product.description])
     return "\n".join(lines)
 
 

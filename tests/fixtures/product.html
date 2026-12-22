@@ -14,8 +14,163 @@
                                     "name": "Example Kettle 1.7 l",
                                     "minPrice": 449,
                                     "maxPrice": 649,
-                                    "attributes": [],
-                                    "shortDescription": "A made-up kettle."
+                                    "producers": [
+                                        {
+                                            "name": "Example Appliances",
+                                            "type": "MANUFACTURER"
+                                        },
+                                        {
+                                            "name": "Example Appliances",
+                                            "type": "BRAND"
+                                        },
+                                        {
+                                            "name": "Example Home",
+                                            "type": "BRAND"
+                                        }
+                                    ],
+                                    "energyClasses": [
+                                        {
+                                            "type": "CLASSIC",
+                                            "value": "A",
+                                            "url": "https://example.com/energy-label.pdf"
+                                        }
+                                    ],
+                                    "attributes": {
+                                        "attributes": [
+                                            {
+                                                "name": "Volume",
+                                                "value": "1.7",
+                                                "unit": "l",
+                                                "valueType": "NUMBER",
+                                                "sectionId": 10,
+                                                "description": "How much water fits in.",
+                                                "importance": 1
+                                            },
+                                            {
+                                                "name": "Material",
+                                                "value": "steel",
+                                                "unit": null,
+                                                "valueType": "TEXT",
+                                                "sectionId": 10,
+                                                "description": null,
+                                                "importance": 2
+                                            },
+                                            {
+                                                "name": "Auto shut-off",
+                                                "value": "Ano",
+                                                "unit": null,
+                                                "valueType": "BOOL",
+                                                "sectionId": 20,
+                                                "description": null,
+                                                "importance": 3
+                                            }
+                                        ],
+                                        "sections": [
+                                            {
+                                                "id": "10",
+                                                "name": "Basic parameters"
+                                            },
+                                            { "id": "20", "name": "Functions" }
+                                        ]
+                                    },
+                                    "description": "<h3>About the kettle</h3>\n<p>Boils <strong>water</strong>&nbsp;fast\n&amp; quietly.<br>Made of steel.</p>\n<ul>\n<li>Auto shut-off</li>\n<li>Removable <strong>filter</strong></li>\n</ul>\n<p>&nbsp;</p>",
+                                    "shortDescription": "A made-up kettle.",
+                                    "documents": [
+                                        {
+                                            "extra": {
+                                                "label": "Manual.pdf",
+                                                "type": "_unknown"
+                                            },
+                                            "url": "https://example.com/manual.pdf"
+                                        }
+                                    ],
+                                    "productLine": {
+                                        "name": "Example Kettle",
+                                        "legacy": {
+                                            "parameters": [
+                                                {
+                                                    "name": "Colour",
+                                                    "unit": null,
+                                                    "values": [
+                                                        {
+                                                            "value": "steel",
+                                                            "products": [
+                                                                {
+                                                                    "name": "Example Kettle 1.7 l",
+                                                                    "url": "https://kettles.heureka.cz/example-kettle-1_7-l/",
+                                                                    "opStatus": "ACTIVE",
+                                                                    "selectedMinPrice": 449
+                                                                },
+                                                                {
+                                                                    "name": "Example Kettle 1 l",
+                                                                    "url": "https://kettles.heureka.cz/example-kettle-1-l/",
+                                                                    "opStatus": "NOT_FOR_SALE",
+                                                                    "selectedMinPrice": 390
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "value": "black",
+                                                            "products": [
+                                                                {
+                                                                    "name": "Example Kettle 1.7 l black",
+                                                                    "url": "https://kettles.heureka.cz/example-kettle-1_7-l-black/",
+                                                                    "opStatus": "ACTIVE",
+                                                                    "selectedMinPrice": 479.5
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "name": "Volume",
+                                                    "unit": "l",
+                                                    "values": [
+                                                        {
+                                                            "value": "1.7",
+                                                            "products": [
+                                                                {
+                                                                    "name": "Example Kettle 1.7 l",
+                                                                    "url": "https://kettles.heureka.cz/example-kettle-1_7-l/",
+                                                                    "opStatus": "ACTIVE",
+                                                                    "selectedMinPrice": 449
+                                                                },
+                                                                {
+                                                                    "name": "Example Kettle 1.7 l black",
+                                                                    "url": "https://kettles.heureka.cz/example-kettle-1_7-l-black/",
+                                                                    "opStatus": "ACTIVE",
+                                                                    "selectedMinPrice": 479.5
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "value": "1",
+                                                            "products": [
+                                                                {
+                                                                    "name": "Example Kettle 1 l",
+                                                                    "url": "https://kettles.heureka.cz/example-kettle-1-l/",
+                                                                    "opStatus": "NOT_FOR_SALE",
+                                                                    "selectedMinPrice": 390
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                "category": {
+                                    "breadcrumbs": [
+                                        {
+                                            "name": "Home appliances",
+                                            "url": "https://appliances.heureka.cz/"
+                                        },
+                                        {
+                                            "name": "Kettles",
+                                            "url": "https://kettles.heureka.cz/"
+                                        }
+                                    ]
                                 },
                                 "offers": {
                                     "regularCount": 21,
@@ -116,7 +271,12 @@
                                     "stats": {
                                         "rating": 83,
                                         "reviewCount": 4,
-                                        "ratingCount": 12
+                                        "ratingCount": 12,
+                                        "summary": {
+                                            "pros": "Boils fast.",
+                                            "cons": "Loud.",
+                                            "recommendation": "Good for a small household."
+                                        }
                                     }
                                 }
                             }

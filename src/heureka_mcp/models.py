@@ -77,3 +77,45 @@ class ProductOffers(BaseModel):
     rating_count: int | None
     regular_offers_reported: int
     offers: list[Offer]
+
+
+class Specification(BaseModel):
+    section: str | None
+    name: str
+    value: str
+    unit: str | None
+
+
+class LineVariant(BaseModel):
+    name: str
+    options: list[str]
+    min_price: float | None
+    status: str
+    url: str
+
+
+class Document(BaseModel):
+    name: str
+    url: str
+
+
+class ProductDetails(BaseModel):
+    name: str
+    url: str
+    currency: str
+    brands: list[str]
+    categories: list[str]
+    has_offers: bool
+    min_price: float | None
+    max_price: float | None
+    energy_classes: list[str]
+    review_rating_percent: float | None
+    review_count: int | None
+    rating_count: int | None
+    review_pros: str | None
+    review_cons: str | None
+    review_recommendation: str | None
+    specifications: list[Specification]
+    variants: list[LineVariant]
+    documents: list[Document]
+    description: list[str]

@@ -1,15 +1,14 @@
 from pathlib import Path
 
-from heureka_mcp.formatting import format_offers, format_search
-from heureka_mcp.parsing import parse_offers, parse_search
+from heureka_mcp.formatting import format_details, format_offers, format_search
+from heureka_mcp.parsing import parse_details, parse_offers, parse_search
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SEARCH = parse_search((FIXTURES / "search.json").read_bytes(), "cz", 1)
-PRODUCT = parse_offers(
-    (FIXTURES / "product.html").read_text(encoding="utf-8"),
-    "https://kettles.heureka.cz/example-kettle-1_7-l/",
-    "cz",
-)
+PRODUCT_PAGE = (FIXTURES / "product.html").read_text(encoding="utf-8")
+PRODUCT_URL = "https://kettles.heureka.cz/example-kettle-1_7-l/"
+PRODUCT = parse_offers(PRODUCT_PAGE, PRODUCT_URL, "cz")
+DETAILS = parse_details(PRODUCT_PAGE, PRODUCT_URL, "cz")
 
 
 def rows(text, title):
@@ -131,3 +130,78 @@ def test_no_offers():
 
     assert text.startswith("0 offers, prices in CZK\n")
     assert text.endswith("\nNo offers listed.")
+
+
+def test_details_facts_and_tables():
+    variants_url = "https://kettles.heureka.cz/example-kettle"
+
+    assert format_details(DETAILS).split("\n") == [
+        "Product details, prices in CZK",
+        "name: Example Kettle 1.7 l",
+        f"url: {PRODUCT_URL}",
+        "brand: Example Appliances; Example Home",
+        "category: Home appliances > Kettles",
+        "has_offers: yes",
+        "min_price: 449",
+        "max_price: 649",
+        "energy_class: A",
+        "review_rating_percent: 83",
+        "review_count: 4",
+        "rating_count: 12",
+        "review_pros: Boils fast.",
+        "review_cons: Loud.",
+        "review_recommendation: Good for a small household.",
+        "",
+        "Specifications",
+        "section\tname\tvalue\tunit",
+        "Basic parameters\tVolume\t1.7\tl",
+        "Basic parameters\tMaterial\tsteel\t",
+        "Functions\tAuto shut-off\tAno\t",
+        "",
+        "Variants",
+        "name\toptions\tmin_price\tstatus\turl",
+        f"Example Kettle 1.7 l\tColour: steel; Volume: 1.7 l\t449\tACTIVE\t{PRODUCT_URL}",
+        (
+            "Example Kettle 1 l\tColour: steel; Volume: 1 l\t\tNOT_FOR_SALE\t"
+            f"{variants_url}-1-l/"
+        ),
+        (
+            "Example Kettle 1.7 l black\tColour: black; Volume: 1.7 l\t479.5\tACTIVE\t"
+            f"{variants_url}-1_7-l-black/"
+        ),
+        "",
+        "Documents",
+        "name\turl",
+        "Manual.pdf\thttps://example.com/manual.pdf",
+        "",
+        "Description",
+        "text",
+        "About the kettle",
+        "Boils water fast & quietly.",
+        "Made of steel.",
+        "Auto shut-off",
+        "Removable filter",
+    ]
+
+
+def test_details_without_tables():
+    bare = DETAILS.model_copy(
+        update={
+            "brands": [],
+            "energy_classes": [],
+            "has_offers": False,
+            "min_price": None,
+            "max_price": None,
+            "review_pros": None,
+            "specifications": [],
+            "variants": [],
+            "documents": [],
+            "description": [],
+        }
+    )
+
+    lines = format_details(bare).split("\n")
+
+    assert {"brand:", "energy_class:", "review_pros:"} <= set(lines)
+    assert {"has_offers: no", "min_price:", "max_price:"} <= set(lines)
+    assert lines[-1] == "review_recommendation: Good for a small household."
