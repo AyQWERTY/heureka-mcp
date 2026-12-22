@@ -1,0 +1,91 @@
+from importlib.metadata import version
+from typing import Annotated
+
+from fastmcp import FastMCP
+from mcp.types import ToolAnnotations
+from pydantic import Field
+
+from . import client, formatting, parsing
+from .models import Country, Sort
+
+READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=True)
+
+mcp = FastMCP(
+    name="heureka-mcp",
+    version=version("heureka-mcp"),
+    instructions="Tools for Heureka (https://www.heureka.cz). Search products and compare shop prices on Heureka, a Czech and Slovak price comparison site.",
+    on_duplicate="error",
+)
+
+# The tools return text without an output schema, so that the data is not sent twice.
+# Their descriptions are the only place that tells the model what the columns mean.
+
+
+@mcp.tool(annotations=READ_ONLY, output_schema=None)
+async def search_products(
+    query: Annotated[
+        str,
+        Field(
+            pattern=r"\S",
+            description="Product to search for. Czech or Slovak words work best.",
+        ),
+    ],
+    country: Annotated[
+        Country,
+        Field(description="cz: Czech shops, prices in CZK. sk: Slovak shops, EUR."),
+    ] = "cz",
+    sort: Annotated[Sort, Field(description="Order of the results")] = "relevance",
+    page: Annotated[int, Field(ge=1, description="Result page, from 1")] = 1,
+) -> str:
+    """Search products on Heureka, a Czech and Slovak price comparison site.
+
+    Returns tab-separated tables. An empty cell means unknown.
+
+    Products, where is_ad marks paid ads and review_rating_percent is 0 to 100:
+    - kind product: use the url with get_shop_offers to compare shop prices.
+    - kind product_line: a model sold in several variants. The url covers only one
+      variant, while min_price and max_price cover all of them.
+    - price_drop: discount, original price and number of shops with the new price.
+      Empty when Heureka reports none.
+
+    Variants: links of concrete variants of a product line. Some have none.
+
+    Single-shop offers have no Heureka page and no link. The user can only find
+    them by searching Heureka or the shop.
+    """
+    content = await client.search(query, country, sort, page)
+    return formatting.format_search(parsing.parse_search(content, country, page))
+
+
+@mcp.tool(annotations=READ_ONLY, output_schema=None)
+async def get_shop_offers(
+    product_url: Annotated[
+        str,
+        Field(description="Product page URL, taken from a search_products result"),
+    ],
+) -> str:
+    """List shop offers for one product on Heureka, with prices and delivery costs.
+
+    Returns product facts, then a tab-separated table of offers by total_price,
+    with unknown delivery last. An empty value means unknown.
+
+    - The offer list is partial. A cheaper offer can be missing, and min_price can
+      come from an offer that is not listed.
+    - regular_offers_reported may leave out promoted offers, so it can be lower
+      than offers_returned.
+    - delivery_price is the cheapest delivery. 0 is free, empty is unknown, not
+      free. total_price is price plus delivery_price.
+    - offer_name is the shop's own name for the item. It can show a different
+      pack size or variant than the product.
+    - is_promoted marks a pay-per-click offer. "no" does not mean unpaid.
+    - availability is Heureka's code and availability_days its number of days, for
+      example IN_STOCK and 0. delivery_date is the date Heureka gives, if any.
+    - shop_recommended_percent: share of customers who recommend the shop.
+    - review_rating_percent is 0 to 100. rating_count counts user ratings, so it
+      can be higher than review_count.
+
+    Heureka can refuse this automated request. Then give the user the link from
+    the error message.
+    """
+    html, url, country = await client.fetch_product_page(product_url)
+    return formatting.format_offers(parsing.parse_offers(html, url, country))

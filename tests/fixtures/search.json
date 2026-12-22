@@ -1,0 +1,114 @@
+{
+  "status": "ok",
+  "items": {
+    "total": { "value": 50, "relation": "eq" },
+    "itemsPerPage": 24,
+    "result": [
+      {
+        "id": "101",
+        "type": "productAd",
+        "name": "Example Kettle 1.7 l",
+        "slug": "example-kettle-1_7-l",
+        "categorySlug": "kettles",
+        "categoryName": "Kettles",
+        "minPrice": 499,
+        "maxPrice": 649,
+        "shopCount": 12,
+        "offerCount": 15,
+        "reviewRating": 91,
+        "reviewCount": 40,
+        "priceDrop": null,
+        "paramsForPreview": [],
+        "url": null
+      },
+      {
+        "id": "102",
+        "type": "productAd",
+        "name": "Example Toaster",
+        "slug": "example-toaster",
+        "categorySlug": "toasters",
+        "categoryName": "Toasters",
+        "minPrice": 799,
+        "maxPrice": 799,
+        "shopCount": 1,
+        "offerCount": 1,
+        "reviewRating": null,
+        "reviewCount": null,
+        "priceDrop": null,
+        "paramsForPreview": [],
+        "url": null
+      },
+      {
+        "id": "900",
+        "type": "productAdvisor",
+        "name": "How to choose a kettle",
+        "url": "https://www.heureka.cz/a/how-to-choose-a-kettle/"
+      },
+      {
+        "id": "201",
+        "type": "productLine",
+        "name": "Example Phone 5",
+        "slug": "example-phone-5-128gb-black",
+        "categorySlug": "phones",
+        "categoryName": "Phones",
+        "minPrice": 8990,
+        "maxPrice": 12990,
+        "shopCount": 30,
+        "offerCount": 80,
+        "reviewRating": 95,
+        "reviewCount": 200,
+        "priceDrop": null,
+        "paramsForPreview": [{ "description": "Maker", "text": "Example" }],
+        "url": null,
+        "compareParams": [
+          { "id": "201", "name": "Example Phone 5 128GB Black", "minPrice": 8990 },
+          { "id": "202", "name": "Example Phone 5 128GB White", "minPrice": 9190 },
+          { "id": "203", "name": "Example Phone 5 256GB Black", "minPrice": 10990 },
+          { "id": "204", "name": "Example Phone 5 256GB White", "minPrice": 12990 }
+        ],
+        "thumbnailParams": [
+          { "id": "202", "name": "Example Phone 5 128GB White", "slug": "example-phone-5-128gb-white" }
+        ],
+        "buttonParams": {
+          "list": [
+            { "id": "203", "name": "Example Phone 5 256GB Black", "slug": "example-phone-5-256gb-black" }
+          ]
+        }
+      },
+      {
+        "id": "101",
+        "type": "product",
+        "name": "Example Kettle 1.7 l",
+        "slug": "example-kettle-1_7-l",
+        "categorySlug": "kettles",
+        "categoryName": "Kettles",
+        "minPrice": 499,
+        "maxPrice": 649,
+        "shopCount": 12,
+        "offerCount": 15,
+        "reviewRating": 91,
+        "reviewCount": 40,
+        "priceDrop": { "shopCount": 2, "percentage": 17, "originalPrice": 601.5 },
+        "paramsForPreview": [{ "description": "Volume", "text": "1.7 l" }],
+        "url": null
+      },
+      {
+        "id": "301",
+        "type": "offer",
+        "name": "Example Kettle gasket",
+        "slug": null,
+        "categorySlug": null,
+        "categoryName": null,
+        "minPrice": null,
+        "maxPrice": null,
+        "shopCount": null,
+        "price": 59.9,
+        "url": null,
+        "preferredExit": {
+          "shopName": "Example Parts Shop",
+          "url": "/exit-click-web?et=made-up-token"
+        }
+      }
+    ]
+  }
+}

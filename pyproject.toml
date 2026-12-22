@@ -1,0 +1,29 @@
+[project]
+name = "heureka-mcp"
+version = "0.1.0"
+description = "Search products and compare shop prices on Heureka, a Czech and Slovak price comparison site."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "curl-cffi>=0.17.1",
+    "fastmcp>=4.2.11,<5",
+    "selectolax>=1.0.2",
+]
+
+[project.scripts]
+heureka-mcp = "heureka_mcp:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
+]
+
+[tool.pytest]
+addopts = ["-n", "logical"]
