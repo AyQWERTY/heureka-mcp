@@ -1,8 +1,7 @@
 """Tool results as tab-separated text, which costs far fewer tokens than JSON."""
 
-from .models import Offer, PriceDrop, ProductOffers, SearchResult, SearchResults
-
-Cell = str | float | None
+from .models import Offer, ProductOffers, SearchResult, SearchResults
+from .text import Cell, fields, table
 
 
 def format_search(search: SearchResults) -> str:
@@ -14,8 +13,8 @@ def format_search(search: SearchResults) -> str:
     if not search.results:
         lines.append("No results on this page.")
     products = [r for r in search.results if r.kind != "shop_offer"]
-    lines += _table("Products", [_product_row(product) for product in products])
-    lines += _table(
+    lines += table("Products", [_product_row(product) for product in products])
+    lines += table(
         "Variants",
         [
             {
@@ -28,7 +27,7 @@ def format_search(search: SearchResults) -> str:
             for variant in line.variants
         ],
     )
-    lines += _table(
+    lines += table(
         "Single-shop offers",
         [
             {"name": r.name, "shop_name": r.shop_name, "price": r.min_price}
@@ -40,15 +39,16 @@ def format_search(search: SearchResults) -> str:
 
 
 def format_offers(product: ProductOffers) -> str:
-    facts: dict[str, Cell] = product.model_dump(exclude={"offers"})
-    lines = [f"{key}: {_cell(value)}" for key, value in facts.items()]
+    lines = [f"{len(product.offers)} offers, prices in {product.currency}"]
+    lines += fields(product.model_dump(exclude={"currency", "offers"}))
     if not product.offers:
         lines.append("No offers listed.")
-    lines += _table("Offers", [_offer_row(offer) for offer in product.offers])
+    lines += table("Offers", [_offer_row(offer) for offer in product.offers])
     return "\n".join(lines)
 
 
 def _product_row(product: SearchResult) -> dict[str, Cell]:
+    drop = product.price_drop
     return {
         "kind": product.kind,
         "name": product.name,
@@ -60,22 +60,15 @@ def _product_row(product: SearchResult) -> dict[str, Cell]:
         "shop_count": product.shop_count,
         "review_rating_percent": product.review_rating_percent,
         "review_count": product.review_count,
-        "price_drop": _price_drop(product.price_drop),
+        "price_drop_percent": drop.percentage if drop else None,
+        "price_before_drop": drop.original_price if drop else None,
+        "price_drop_shop_count": drop.shop_count if drop else None,
         # Heureka repeats the name as the value for a feature that the product has.
         "parameters": "; ".join(
             name if value == name else f"{name}: {value}"
             for name, value in product.parameters.items()
         ),
     }
-
-
-def _price_drop(drop: PriceDrop | None) -> str | None:
-    if drop is None:
-        return None
-    text = f"{_cell(drop.percentage)}% from {_cell(drop.original_price)}"
-    if drop.shop_count is None:
-        return text
-    return f"{text}, shops: {drop.shop_count}"
 
 
 def _offer_row(offer: Offer) -> dict[str, Cell]:
@@ -95,26 +88,3 @@ def _offer_row(offer: Offer) -> dict[str, Cell]:
         "shop_recommended_percent": offer.shop_recommended_percent,
         "shop_review_count": offer.shop_review_count,
     }
-
-
-def _table(title: str, rows: list[dict[str, Cell]]) -> list[str]:
-    if not rows:
-        return []
-    return [
-        "",
-        title,
-        "\t".join(rows[0]),
-        *("\t".join(map(_cell, row.values())) for row in rows),
-    ]
-
-
-def _cell(value: Cell) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, bool):
-        return "yes" if value else "no"
-    if isinstance(value, float) and value.is_integer():
-        return str(int(value))
-    # split() also removes tabs and every kind of line break, which would otherwise
-    # break the table.
-    return " ".join(str(value).split())

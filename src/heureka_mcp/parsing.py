@@ -183,7 +183,6 @@ def parse_offers(html: str, url: str, country: Country) -> ProductOffers:
             review_rating_percent=stats.get("rating"),
             review_count=stats.get("reviewCount"),
             rating_count=stats.get("ratingCount"),
-            offers_returned=len(offers),
             regular_offers_reported=lists["regularCount"],
             offers=offers,
         )

@@ -39,14 +39,16 @@ async def search_products(
 ) -> str:
     """Search products on Heureka, a Czech and Slovak price comparison site.
 
-    Returns tab-separated tables. An empty cell means unknown.
+    Returns a summary line with the currency, page and total results, then
+    tab-separated tables. An empty cell means unknown.
 
     Products, where is_ad marks paid ads and review_rating_percent is 0 to 100:
     - kind product: use the url with get_shop_offers to compare shop prices.
     - kind product_line: a model sold in several variants. The url covers only one
       variant, while min_price and max_price cover all of them.
-    - price_drop: discount, original price and number of shops with the new price.
-      Empty when Heureka reports none.
+    - price_drop_percent, price_before_drop, price_drop_shop_count: discount, price
+      before it and number of shops with the new price. Empty when Heureka reports
+      no drop.
 
     Variants: links of concrete variants of a product line. Some have none.
 
@@ -66,13 +68,14 @@ async def get_shop_offers(
 ) -> str:
     """List shop offers for one product on Heureka, with prices and delivery costs.
 
-    Returns product facts, then a tab-separated table of offers by total_price,
-    with unknown delivery last. An empty value means unknown.
+    Returns a summary line with the number of offers shown and the currency, then
+    product facts and a tab-separated table of offers by total_price, with unknown
+    delivery last. An empty value means unknown.
 
     - The offer list is partial. A cheaper offer can be missing, and min_price can
       come from an offer that is not listed.
     - regular_offers_reported may leave out promoted offers, so it can be lower
-      than offers_returned.
+      than the number of offers shown.
     - delivery_price is the cheapest delivery. 0 is free, empty is unknown, not
       free. total_price is price plus delivery_price.
     - offer_name is the shop's own name for the item. It can show a different

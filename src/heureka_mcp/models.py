@@ -75,6 +75,5 @@ class ProductOffers(BaseModel):
     review_rating_percent: float | None
     review_count: int | None
     rating_count: int | None
-    offers_returned: int
     regular_offers_reported: int
     offers: list[Offer]

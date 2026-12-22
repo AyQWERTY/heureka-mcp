@@ -173,7 +173,6 @@ def test_offers_are_deduplicated_and_unknown_delivery_comes_last():
         ("Small Shop", 559.9),
         ("Unknown Delivery Shop", None),
     ]
-    assert product.offers_returned == 3
     assert product.regular_offers_reported == 21
 
 

@@ -1,7 +1,5 @@
 from pathlib import Path
 
-import pytest
-
 from heureka_mcp.formatting import format_offers, format_search
 from heureka_mcp.parsing import parse_offers, parse_search
 
@@ -43,9 +41,17 @@ def test_search_tables():
         "shop_count": "12",
         "review_rating_percent": "91",
         "review_count": "40",
-        "price_drop": "17% from 601.5, shops: 2",
+        "price_drop_percent": "17",
+        "price_before_drop": "601.5",
+        "price_drop_shop_count": "2",
         "parameters": "Volume: 1.7 l",
     }
+    without_drop = rows(text, "Products")[0]
+    assert (
+        without_drop["price_drop_percent"],
+        without_drop["price_before_drop"],
+        without_drop["price_drop_shop_count"],
+    ) == ("", "", "")
     variants = rows(text, "Variants")
     assert {row["product_line"] for row in variants} == {"Example Phone 5"}
     assert variants[3] == {
@@ -99,16 +105,15 @@ def test_no_results():
 def test_offers_facts_and_table():
     text = format_offers(PRODUCT)
 
-    assert text.split("\n")[:12] == [
+    assert text.split("\n")[:11] == [
+        "3 offers, prices in CZK",
         f"name: {PRODUCT.name}",
         "url: https://kettles.heureka.cz/example-kettle-1_7-l/",
-        "currency: CZK",
         f"min_price: {PRODUCT.min_price:.0f}",
         f"max_price: {PRODUCT.max_price:.0f}",
         "review_rating_percent: 83",
         "review_count: 4",
         "rating_count: 12",
-        "offers_returned: 3",
         "regular_offers_reported: 21",
         "",
         "Offers",
@@ -124,33 +129,5 @@ def test_offers_facts_and_table():
 def test_no_offers():
     text = format_offers(PRODUCT.model_copy(update={"offers": []}))
 
+    assert text.startswith("0 offers, prices in CZK\n")
     assert text.endswith("\nNo offers listed.")
-
-
-@pytest.mark.parametrize(
-    "separator",
-    ["\t", "\n", "\r\n", "\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85"]
-    + ["\u2028", "\u2029"],
-)
-def test_separators_inside_values_do_not_break_the_table(separator):
-    offer = PRODUCT.offers[0].model_copy(update={"offer_name": f"Two{separator}words"})
-    product = PRODUCT.model_copy(
-        update={"name": f"Two{separator}words", "offers": [offer]}
-    )
-
-    text = format_offers(product)
-
-    assert text.splitlines()[0] == "name: Two words"
-    assert rows(text, "Offers")[0]["offer_name"] == "Two words"
-    assert len(text.splitlines()) == len(format_offers(PRODUCT).splitlines()) - 2
-
-
-def test_large_prices_keep_all_digits():
-    product = PRODUCT.model_copy(
-        update={"min_price": 12345678.0, "max_price": 123456789.55}
-    )
-
-    text = format_offers(product)
-
-    assert "min_price: 12345678\n" in text
-    assert "max_price: 123456789.55\n" in text

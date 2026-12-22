@@ -72,6 +72,8 @@ def test_descriptions_state_the_key_rules():
         "empty cell means unknown",
         "paid ads",
         "covers only one variant",
+        "price_drop_percent, price_before_drop, price_drop_shop_count",
+        "Empty when Heureka reports no drop",
         "links of concrete variants",
         "no Heureka page and no link",
         "searching Heureka or the shop",
@@ -80,7 +82,7 @@ def test_descriptions_state_the_key_rules():
     for rule in [
         "list is partial",
         "min_price can come from an offer that is not listed",
-        "can be lower than offers_returned",
+        "can be lower than the number of offers shown",
         "0 is free, empty is unknown, not free",
         "different pack size",
         "is_promoted marks a pay-per-click offer",
@@ -137,7 +139,7 @@ def test_offers(network):
 
     text = output_text("get_shop_offers", {"product_url": PRODUCT_URL})
 
-    assert "offers_returned: 3\n" in text
+    assert text.startswith("3 offers, prices in CZK\n")
     assert network.requests == [("GET", PRODUCT_URL, {"allow_redirects": False})]
 
 
@@ -289,7 +291,7 @@ def test_redirect_inside_heureka_is_followed(network):
     text = output_text("get_shop_offers", {"product_url": PRODUCT_URL})
 
     assert "url: https://kettles.heureka.sk/moved-again/\n" in text
-    assert "currency: EUR\n" in text
+    assert text.startswith("3 offers, prices in EUR\n")
     assert [request.options for request in network.requests] == [
         {"allow_redirects": False}
     ] * 3

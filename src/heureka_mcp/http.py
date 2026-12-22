@@ -8,7 +8,9 @@ from fastmcp.exceptions import ToolError
 
 TIMEOUT_SECONDS = 30
 # Finds <meta charset="..."> and the charset in <meta http-equiv="content-type">.
-META_CHARSET = re.compile(rb"""<meta\s[^>]*?charset\s*=\s*["']?([\w-]+)""", re.I)
+META_CHARSET = re.compile(
+    rb"""<meta\s[^>]*?charset\s*=\s*["']?([\w-]+)""", re.IGNORECASE
+)
 
 
 def new_session() -> AsyncSession:
@@ -31,7 +33,7 @@ async def send(
         # CurlError is the parent of RequestException. A malformed URL raises it bare.
         raise ToolError(
             f"The request to {url} failed ({type(error).__name__}: {error}). "
-            "Check the URL, or try again later."
+            "If you gave this URL, check it. Otherwise, try again later."
         ) from error
     response.encoding = _charset(response)
     return response
