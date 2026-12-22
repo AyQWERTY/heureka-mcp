@@ -50,6 +50,13 @@ def parse_search(content: bytes, country: Country, page: int) -> SearchResults:
     ):
         items = json.loads(content)["items"]
         listed = [item for item in items["result"] if item["type"] in KINDS]
+        if items["result"] and not listed:
+            types = ", ".join(sorted({item["type"] for item in items["result"]}))
+            raise ToolError(
+                "This page has only items of types that this server does not know: "
+                f"{types}. They can be articles, or Heureka may have changed its "
+                "search response. Do not retry the same request. Try another query."
+            )
         organic_ids = {
             item["id"] for item in listed if item["type"] in ("product", "productLine")
         }

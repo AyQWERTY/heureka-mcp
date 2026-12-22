@@ -149,6 +149,30 @@ def test_shop_offer_of_another_offer_id_is_kept():
     assert results[-1].kind == "shop_offer"
 
 
+def test_page_with_only_unknown_item_types_is_an_error():
+    data = json.loads(SEARCH)
+    data["items"]["result"] = [
+        {"type": item_type}
+        for item_type in ("renamedProduct", "productAdvisor", "renamedProduct")
+    ]
+    message = (
+        "This page has only items of types that this server does not know: "
+        "productAdvisor, renamedProduct. They can be articles, or Heureka may have "
+        "changed its search response. Do not retry the same request. Try another query."
+    )
+
+    with pytest.raises(ToolError, match=f"^{re.escape(message)}$"):
+        parse_search(json.dumps(data).encode(), "cz", 1)
+
+
+def test_empty_item_list_is_an_empty_result():
+    content = b'{"items": {"result": [], "total": {"value": 0}, "itemsPerPage": 24}}'
+
+    search = parse_search(content, "cz", 1)
+
+    assert (search.results, search.total_results, search.total_pages) == ([], 0, 0)
+
+
 @pytest.mark.parametrize(
     "content",
     [
