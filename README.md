@@ -1,6 +1,6 @@
 # heureka-mcp
 
-Search products and compare shop prices on Heureka, a Czech and Slovak price comparison site.
+Search products, read specifications and reviews, and compare shop prices on Heureka, a Czech and Slovak price comparison site.
 
 This MCP server connects your MCP client to [Heureka](https://www.heureka.cz).
 

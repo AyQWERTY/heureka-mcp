@@ -3,8 +3,8 @@ _commit: v0.2.0
 _src_path: gh:AyQWERTY/mcp-kit
 copyright_holder: AyQWERTY
 copyright_year: 2026
-description: Search products and compare shop prices on Heureka, a Czech and Slovak
-    price comparison site.
+description: Search products, read specifications and reviews, and compare shop prices
+    on Heureka, a Czech and Slovak price comparison site.
 github_owner: AyQWERTY
 project_name: heureka-mcp
 site_name: Heureka
