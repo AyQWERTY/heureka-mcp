@@ -15,9 +15,11 @@
 - Name a tool `verb_object`.
 - Give every parameter a description.
 - Use `Literal` for a closed set of values, and put limits in the schema.
+- Give an optional parameter with a closed set of values or with limits a real default, for example `"any"`, not `None`. `X | None` becomes `anyOf` in the schema, and then the reference page does not show the values and limits. If no real default makes sense, use `None` and write the values and limits in the description.
 - Say in the docstring what the tool returns and what an empty cell means.
 - Set `read_only_hint` and `open_world_hint` explicitly.
 - Raise `ToolError` for a predictable failure. The message says what to do next.
+- In `README.md`, give each tool one line, written for people. The reference page is generated from the descriptions and the schema, so put the details there.
 
 ## Results
 
@@ -59,6 +61,6 @@ Second shop		26
 
 These files are generic and come from the mcp-kit template. Make general improvements there.
 
-- `AGENTS.md`, `.github/workflows/tests.yml`, `.gitignore`, `.python-version`
+- `AGENTS.md`, `.github/workflows/docs.yml`, `.github/workflows/tests.yml`, `.gitignore`, `.python-version`
 - `__init__.py`, `http.py`, `text.py`
 - `tests/conftest.py`, `tests/test_http.py`, `tests/test_text.py`
