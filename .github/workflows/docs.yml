@@ -1,0 +1,50 @@
+name: docs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # setup-uv publishes no major version tag such as v10.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      # The coco-mcp binary also holds a desktop app, so it does not start without this library.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxkbcommon-x11-0
+      # coco-mcp is not pinned, so a run can execute code that nobody reviewed. For this
+      # reason, this job has no write permission, stores no Git credentials and saves no
+      # uv cache, because tests.yml would restore that cache.
+      - run: npx --yes coco-mcp@latest --cli docs --format html,json --out site stdio -- uv run --no-dev heureka-mcp
+      # When coco-mcp cannot list the tools, it only warns and writes a page without them.
+      - run: jq -e '.tools | length > 0' site/spec.json
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

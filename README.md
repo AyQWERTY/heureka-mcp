@@ -11,6 +11,8 @@ This MCP server connects your MCP client to [Heureka](https://www.heureka.cz).
 - `get_product_reviews`: read what customers wrote, with their ratings, pros and cons.
 - `get_shop_offers`: compare the offers for one product by price, delivery cost, availability and shop rating. Each offer has the shop's own name for the item, so you can spot a different pack size or variant. The results mark the offers that Heureka lists as pay-per-click.
 
+The [tool reference](https://ayqwerty.github.io/heureka-mcp/) lists every parameter, with its allowed values and limits.
+
 ## Install
 
 You need [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/). Add the server to your MCP client configuration:
